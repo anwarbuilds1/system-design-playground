@@ -28,14 +28,14 @@ export function evaluateRules(
   }
 
   // Rule: API layer missing entirely
-  if (graph.numApiServers === 0) {
-    warnings.push({ message: "No API server found. Requests have nowhere to be processed.", severity: "critical" });
+  if (graph.numApiServers === 0 && !graph.hasK8s) {
+    warnings.push({ message: "No API server or Kubernetes Cluster found. Requests have nowhere to be processed.", severity: "critical" });
   }
 
   // Rule: no database connected
   if (graph.numDbNodes === 0) {
     warnings.push({ message: "No database found. Data has nowhere to be stored.", severity: "critical" });
-  } else if (!graph.apiConnectedToDb) {
+  } else if (!graph.apiConnectedToDb && !graph.hasK8s) {
     warnings.push({
       message: "Your API server is not connected to any database or downstream service.",
       severity: "critical",
@@ -53,15 +53,16 @@ export function evaluateRules(
     });
   }
 
-  // Rule: API tier bottleneck
-  const apiLoadPct = graph.numApiServers === 0 ? 100 : (requirements.trafficRps / (graph.numApiServers * 1000)) * 100;
-  if (graph.hasLoadBalancer && apiLoadPct >= 90) {
-    const api = findFirst(architecture, "api_server");
+  // Rule: API / Kubernetes tier bottleneck
+  const combinedApiCapacity = graph.numApiServers * 1000 + graph.numK8sClusters * 25000;
+  const apiLoadPct = combinedApiCapacity === 0 ? 100 : (requirements.trafficRps / combinedApiCapacity) * 100;
+  if ((graph.hasLoadBalancer || graph.hasK8s) && apiLoadPct >= 90) {
+    const api = findFirst(architecture, "api_server") ?? findFirst(architecture, "k8s_cluster");
     bottlenecks.push({
       nodeId: api?.id ?? "api",
-      message: "API tier overloaded",
+      message: "Compute tier overloaded",
       severity: apiLoadPct >= 100 ? "critical" : "warning",
-      explanation: "Your API servers are close to or over their combined estimated capacity. Add more servers behind the load balancer.",
+      explanation: "Your API servers or Kubernetes cluster are close to or over their combined estimated capacity. Scale horizontally.",
     });
   }
 
@@ -133,6 +134,50 @@ export function evaluateRules(
     warnings.push({
       message: `Availability (${metrics.availabilityPct}%) is below the required ${requirements.minAvailability}%.`,
       severity: "warning",
+    });
+  }
+
+  // Rule: DevOps & Platform Engineering checks
+  if (requirements.maxDeploymentMinutes && (metrics.deploymentDurationMinutes ?? 60) > requirements.maxDeploymentMinutes) {
+    warnings.push({
+      message: `Deployment takes ${metrics.deploymentDurationMinutes}m, exceeding target of ${requirements.maxDeploymentMinutes}m. Add Git Repo + CI/CD Runner (or GitOps).`,
+      severity: "critical",
+    });
+  }
+  if (requirements.requiresSecretScanning && !graph.hasSecretManagement) {
+    warnings.push({
+      message: "Credentials are exposed without a Secret Vault / KMS! Add a Secret Vault to secure database & API keys.",
+      severity: "critical",
+    });
+  }
+  if (requirements.requiresGitOpsSync && !graph.hasGitOps) {
+    warnings.push({
+      message: "Manual cluster drift detected. Connect Git Repo to a GitOps Operator (ArgoCD) to enforce desired state.",
+      severity: "critical",
+    });
+  }
+  if (requirements.requiresIaC && graph.numIaCEngines === 0) {
+    warnings.push({
+      message: "Infrastructure is provisioned manually via ClickOps. Add an IaC Engine (Terraform) for reproducibility.",
+      severity: "warning",
+    });
+  }
+  if (requirements.requiresObservability && !graph.hasObservability) {
+    warnings.push({
+      message: "No observability telemetry! Add Prometheus/Grafana Observability Stack to monitor SLOs.",
+      severity: "warning",
+    });
+  }
+  if (requirements.chaosToleranceRequired && (metrics.chaosSurvivalScore ?? 0) < 70) {
+    warnings.push({
+      message: "Cluster failed Chaos Monkey survival test! Add Kubernetes self-healing and DB replication.",
+      severity: "critical",
+    });
+  }
+  if (requirements.maxMonthlyBudget && metrics.estimatedMonthlyCost > requirements.maxMonthlyBudget) {
+    warnings.push({
+      message: `Cloud cost ($${metrics.estimatedMonthlyCost}/mo) exceeds FinOps budget of $${requirements.maxMonthlyBudget}/mo.`,
+      severity: "critical",
     });
   }
 

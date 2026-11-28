@@ -1,180 +1,121 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Lock, Play } from "lucide-react";
+import { ArrowRight, CheckCircle2, Flame, Play, Terminal } from "lucide-react";
+import { TRAINING_MODULES } from "@/data/training/phases";
 import { LESSONS } from "@/data/lessons";
 import { useProgressStore } from "@/store/progress-store";
 import { getLevelInfo } from "@/lib/gamification";
+import { clsx } from "clsx";
 
 export default function LearnPage() {
   const xp = useProgressStore((s) => s.xp);
-  const completions = useProgressStore((s) => s.lessonCompletions);
+  const lessonCompletions = useProgressStore((s) => s.lessonCompletions);
+  const level = getLevelInfo(xp);
 
-  // Default to 1240 XP & 1st lesson completed for initial screenshot parity if empty
-  const displayXp = xp > 0 ? xp : 1240;
-  const level = getLevelInfo(displayXp);
-  const nextLevelXp = level.nextLevelXp || 2000;
-  const progressPct = Math.min(100, Math.round((displayXp / nextLevelXp) * 100));
-
-  const completedMap = new Map<string, number>();
-  if (completions.length > 0) {
-    completions.forEach((c) => completedMap.set(c.lessonId, c.bestScore));
-  } else {
-    // Default first lesson completed with score 82 for initial showcase
-    completedMap.set("client-server-db", 82);
-  }
+  const completedIds = new Set(lessonCompletions.map((l) => l.lessonId));
 
   return (
-    <div className="mx-auto w-full max-w-5xl flex-1 px-6 py-10 md:py-14">
-      {/* Top Header & Level Summary */}
+    <div className="mx-auto w-full max-w-7xl flex-1 px-6 py-10 lg:px-10 md:py-12">
+      {/* Header */}
       <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground md:text-4xl">
-            System Design Fundamentals
+          <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-pink-500/30 bg-pink-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-pink-300 mono">
+            <Flame size={12} /> Phased DevOps &amp; Cloud Academy
+          </div>
+          <h1 className="text-3xl font-black tracking-tight text-foreground md:text-4xl">
+            From Zero to Cloud &amp; Platform Engineer
           </h1>
-          <p className="mt-2 text-base text-muted">
-            Master system design one concept at a time.
+          <p className="mt-2 max-w-xl text-sm text-muted sm:text-base">
+            Follow the exact chronological journey: start with 1844 Signal History &amp; how the Internet works, master OSI &amp; Encryption, learn why DevOps was born, then practice in the Linux Simulator, Git/CI-CD, and Docker.
           </p>
         </div>
 
-        {/* Level & XP Card */}
-        <div className="flex items-center justify-between gap-6 rounded-2xl border border-border/80 bg-surface/80 p-5 shadow-xl backdrop-blur-md md:w-80 shrink-0">
-          <div className="flex-1">
-            <div className="text-lg font-bold text-foreground">Level {level.level}</div>
-            <div className="text-xs text-muted">{level.title}</div>
-
-            {/* XP Progress Bar */}
-            <div className="mt-4">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-surface-2">
-                <div
-                  className="h-full rounded-full bg-accent transition-all duration-500 shadow-[0_0_12px_rgba(52,211,153,0.6)]"
-                  style={{ width: `${progressPct}%` }}
-                />
-              </div>
-              <div className="mt-1.5 text-right font-mono text-[11px] text-muted">
-                {displayXp.toLocaleString()} / {nextLevelXp.toLocaleString()} XP
-              </div>
-            </div>
-          </div>
-
-          {/* Hexagon Level Badge */}
-          <div className="relative flex h-16 w-16 items-center justify-center shrink-0">
-            <svg
-              viewBox="0 0 100 100"
-              className="absolute inset-0 h-full w-full stroke-accent fill-surface-2 drop-shadow-[0_0_10px_rgba(52,211,153,0.35)]"
-            >
-              <polygon
-                points="50,3 93,25 93,75 50,97 7,75 7,25"
-                strokeWidth="4"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span className="relative z-10 text-2xl font-black text-accent mono">
-              {level.level}
-            </span>
-          </div>
+        <div className="shrink-0 rounded-2xl border border-pink-500/25 bg-surface p-5 shadow-xl md:w-72">
+          <div className="text-lg font-bold text-foreground">Level {level.level}</div>
+          <div className="text-xs text-emerald-400 font-semibold">{level.title}</div>
+          <div className="mt-2 text-xs text-muted mono">{xp.toLocaleString()} XP earned</div>
         </div>
       </div>
 
-      {/* Lesson Cards List */}
-      <div className="flex flex-col gap-3.5">
-        {LESSONS.map((lesson, idx) => {
-          const isCompleted = completedMap.has(lesson.id);
-          const bestScore = completedMap.get(lesson.id);
-          const prevDone = idx === 0 || completedMap.has(LESSONS[idx - 1].id);
-          const isAvailable = !isCompleted && prevDone;
-          const isLocked = !isCompleted && !prevDone;
-
-          const formattedIndex = String(lesson.index).padStart(2, "0");
-
-          const cardContent = (
+      {/* Phased DevOps Training Modules */}
+      <div className="space-y-5">
+        {TRAINING_MODULES.map((mod) => {
+          const isDone = completedIds.has(mod.id);
+          return (
             <div
-              className={`group flex items-center justify-between rounded-xl border p-4 sm:p-5 transition-all duration-200 ${
-                isCompleted
-                  ? "border-accent/60 bg-accent-dim/20 shadow-[0_0_20px_rgba(52,211,153,0.08)] ring-1 ring-accent/30"
-                  : isAvailable
-                  ? "border-border/80 bg-surface/60 hover:border-accent/40 hover:bg-surface/90 hover:shadow-md cursor-pointer"
-                  : "border-border/40 bg-surface/20 opacity-60"
-              }`}
+              key={mod.id}
+              className={clsx(
+                "flex flex-col justify-between gap-4 rounded-2xl border p-6 transition-all md:flex-row md:items-center",
+                isDone
+                  ? "border-emerald-500/40 bg-emerald-950/15"
+                  : "border-pink-500/20 bg-surface hover:border-amber-400/50",
+              )}
             >
-              {/* Left Info */}
-              <div className="flex items-center gap-4 sm:gap-5">
-                {/* Index badge */}
-                <div
-                  className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border font-mono text-base font-bold transition-colors ${
-                    isCompleted
-                      ? "border-accent/40 bg-accent/10 text-accent shadow-[0_0_10px_rgba(52,211,153,0.2)]"
-                      : isAvailable
-                      ? "border-border bg-surface-2 text-foreground group-hover:border-accent/40 group-hover:text-accent"
-                      : "border-border/40 bg-surface-2/40 text-muted-2"
-                  }`}
-                >
-                  {formattedIndex}
+              <div className="max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold uppercase tracking-wider mono">
+                  <span className="text-amber-400">{mod.phaseTitle}</span>
+                  <span className="text-muted-2">•</span>
+                  <span className="text-muted">{mod.duration}</span>
+                  {mod.linuxMission && (
+                    <span className="inline-flex items-center gap-1 rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-300">
+                      <Terminal size={11} /> Live Linux Simulator
+                    </span>
+                  )}
                 </div>
-
-                <div>
-                  <h3
-                    className={`text-base font-semibold transition-colors sm:text-lg ${
-                      isLocked ? "text-muted" : "text-foreground group-hover:text-accent"
-                    }`}
-                  >
-                    {lesson.title}
-                  </h3>
-                  <p className={`mt-0.5 text-xs sm:text-sm ${isLocked ? "text-muted-2" : "text-muted"}`}>
-                    {lesson.concept}
-                  </p>
-                </div>
+                <h2 className="mt-1.5 text-xl font-bold text-foreground">{mod.title}</h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted">{mod.storyHook}</p>
               </div>
 
-              {/* Right Status */}
-              <div className="flex items-center gap-3 sm:gap-4 pl-4">
-                {isCompleted && (
-                  <div className="flex items-center gap-3 sm:gap-4">
-                    <div className="text-right">
-                      <div className="text-xs sm:text-sm font-semibold text-accent">Completed</div>
-                      {bestScore !== undefined && (
-                        <div className="text-[11px] font-mono text-muted">Score: {bestScore}</div>
-                      )}
-                    </div>
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-accent/15 border border-accent/40 text-accent shadow-[0_0_8px_rgba(52,211,153,0.3)]">
-                      <Check size={16} strokeWidth={2.8} />
-                    </div>
-                  </div>
-                )}
-
-                {isAvailable && (
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs sm:text-sm font-semibold text-accent">Available</span>
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full border border-accent/40 bg-accent/10 text-accent group-hover:scale-110 group-hover:bg-accent group-hover:text-background transition-all duration-200">
-                      <Play size={14} className="ml-0.5 fill-current" />
-                    </div>
-                  </div>
-                )}
-
-                {isLocked && (
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs sm:text-sm font-medium text-muted-2">Locked</span>
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full border border-border/50 bg-surface-2/40 text-muted-2">
-                      <Lock size={14} />
-                    </div>
-                  </div>
-                )}
+              <div className="flex shrink-0 items-center gap-4">
+                <span className="text-xs font-bold text-cyan-400 mono">+{mod.xpReward} XP</span>
+                <Link
+                  href={`/learn/training/${mod.id}`}
+                  className={clsx(
+                    "inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-xs font-bold transition-colors",
+                    isDone
+                      ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                      : "bg-gradient-to-r from-amber-400 to-pink-500 text-black hover:opacity-90",
+                  )}
+                >
+                  {isDone ? (
+                    <>
+                      <CheckCircle2 size={14} /> Review Module
+                    </>
+                  ) : (
+                    <>
+                      <Play size={14} /> Start Phase {mod.phase}
+                    </>
+                  )}
+                </Link>
               </div>
             </div>
           );
-
-          if (isLocked) {
-            return <div key={lesson.id}>{cardContent}</div>;
-          }
-
-          return (
-            <Link key={lesson.id} href={`/learn/${lesson.id}`}>
-              {cardContent}
-            </Link>
-          );
         })}
+      </div>
+
+      {/* Architecture Canvas Drills */}
+      <div className="mt-14 border-t border-border pt-10">
+        <h2 className="text-lg font-bold text-foreground">Architecture &amp; Scaling Drills</h2>
+        <p className="mt-1 text-xs text-muted">Practice wiring Load Balancers, Caching, Queues, and Databases on the canvas.</p>
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {LESSONS.map((lesson) => (
+            <Link
+              key={lesson.id}
+              href={`/learn/${lesson.id}`}
+              className="group flex items-center justify-between rounded-xl border border-border bg-surface/60 p-4 transition-colors hover:border-emerald-400/50"
+            >
+              <div>
+                <div className="text-[10px] font-bold uppercase text-muted-2 mono">Drill {lesson.index}</div>
+                <div className="mt-0.5 text-sm font-bold text-foreground group-hover:text-emerald-400">
+                  {lesson.title}
+                </div>
+              </div>
+              <ArrowRight size={15} className="text-muted group-hover:text-emerald-400" />
+            </Link>
+          ))}
+        </div>
       </div>
     </div>
   );
 }
-

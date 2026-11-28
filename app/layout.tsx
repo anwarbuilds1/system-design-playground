@@ -4,8 +4,9 @@ import { NavBar } from "@/components/nav-bar";
 import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
-  title: "System Design Playground",
-  description: "Learn system design by building it. Construct architectures, run simulations, and see the trade-offs behind real-world systems.",
+  title: "CloudForge Academy — DevOps, Cloud & Platform Engineering from Zero",
+  description:
+    "Learn DevOps, Cloud, and Platform Engineering visually from absolute zero—starting from electricity, ocean cables, and OSI layers to Linux, Docker, Kubernetes, and Platform Engineering.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

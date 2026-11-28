@@ -2,6 +2,7 @@
 
 import { LESSONS } from "@/data/lessons";
 import { CHALLENGES } from "@/data/challenges";
+import { TRAINING_MODULES } from "@/data/training/phases";
 import { BADGES, getLevelInfo } from "@/lib/gamification";
 import { useProgressStore } from "@/store/progress-store";
 import { Card, ProgressBar } from "@/components/ui/primitives";
@@ -20,8 +21,12 @@ export default function ProfilePage() {
   const xpIntoLevel = xp - level.minXp;
   const xpForLevel = level.nextLevelXp ? level.nextLevelXp - level.minXp : xpIntoLevel || 1;
 
+  const trainingCompletedCount = TRAINING_MODULES.filter((m) =>
+    lessonCompletions.some((c) => c.lessonId === m.id),
+  ).length;
+
   return (
-    <div className="mx-auto w-full max-w-3xl flex-1 px-6 py-14">
+    <div className="mx-auto w-full max-w-4xl flex-1 px-6 py-14">
       <div className="mb-8 flex items-center justify-between">
         <div>
           <div className="text-[11px] uppercase tracking-wider text-accent mono">Your Progress</div>
@@ -43,18 +48,25 @@ export default function ProfilePage() {
         <ProgressBar value={xpIntoLevel} max={xpForLevel} />
       </Card>
 
-      <div className="mt-5 grid grid-cols-3 gap-4">
+      <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-4">
+        <Card className="p-4 text-center">
+          <div className="text-2xl font-semibold text-emerald-400">
+            {trainingCompletedCount} <span className="text-base text-muted-2">/ {TRAINING_MODULES.length}</span>
+          </div>
+          <div className="mt-1 text-[11px] uppercase tracking-wide text-muted-2">Academy Phases</div>
+        </Card>
         <Card className="p-4 text-center">
           <div className="text-2xl font-semibold text-foreground">
-            {lessonCompletions.length} <span className="text-base text-muted-2">/ {LESSONS.length}</span>
+            {lessonCompletions.filter((c) => LESSONS.some((l) => l.id === c.lessonId)).length}{" "}
+            <span className="text-base text-muted-2">/ {LESSONS.length}</span>
           </div>
-          <div className="mt-1 text-[11px] uppercase tracking-wide text-muted-2">Lessons</div>
+          <div className="mt-1 text-[11px] uppercase tracking-wide text-muted-2">Arch Drills</div>
         </Card>
         <Card className="p-4 text-center">
           <div className="text-2xl font-semibold text-foreground">
             {challengeCompletions.length} <span className="text-base text-muted-2">/ {CHALLENGES.length}</span>
           </div>
-          <div className="mt-1 text-[11px] uppercase tracking-wide text-muted-2">Challenges</div>
+          <div className="mt-1 text-[11px] uppercase tracking-wide text-muted-2">Scenarios</div>
         </Card>
         <Card className="p-4 text-center">
           <div className="text-2xl font-semibold text-foreground">{bestScore || "—"}</div>
@@ -63,40 +75,43 @@ export default function ProfilePage() {
       </div>
 
       <div className="mt-8">
-        <div className="mb-3 text-[11px] uppercase tracking-wider text-muted-2 mono">Completed lessons</div>
-        {lessonCompletions.length === 0 ? (
-          <p className="text-[13px] text-muted-2">No lessons completed yet.</p>
+        <div className="mb-3 text-[11px] uppercase tracking-wider text-muted-2 mono">Completed Training Modules</div>
+        {trainingCompletedCount === 0 ? (
+          <p className="text-[13px] text-muted-2">No academy modules completed yet. Start with Phase 1A!</p>
         ) : (
           <div className="flex flex-col gap-2">
-            {LESSONS.filter((l) => lessonCompletions.some((c) => c.lessonId === l.id)).map((l) => {
-              const score = lessonCompletions.find((c) => c.lessonId === l.id)?.bestScore;
-              return (
-                <div key={l.id} className="flex items-center justify-between rounded-lg border border-border bg-surface/40 px-3 py-2">
-                  <span className="flex items-center gap-2 text-[13px] text-foreground/90">
-                    <Check size={13} className="text-accent" /> {l.title}
-                  </span>
-                  <span className="mono text-[12px] text-muted-2">{score}</span>
-                </div>
-              );
-            })}
+            {TRAINING_MODULES.filter((m) => lessonCompletions.some((c) => c.lessonId === m.id)).map((m) => (
+              <div
+                key={m.id}
+                className="flex items-center justify-between rounded-lg border border-border bg-surface/40 px-3 py-2"
+              >
+                <span className="flex items-center gap-2 text-[13px] text-foreground/90">
+                  <Check size={13} className="text-accent" /> {m.title}
+                </span>
+                <span className="mono text-[12px] text-emerald-400">+{m.xpReward} XP</span>
+              </div>
+            ))}
           </div>
         )}
       </div>
 
       <div className="mt-8">
-        <div className="mb-3 flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted-2 mono">
-          <Award size={12} /> Badges
-        </div>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        <div className="mb-3 text-[11px] uppercase tracking-wider text-muted-2 mono">Badges</div>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
           {BADGES.map((b) => {
             const earned = badges.includes(b.id);
             return (
               <div
                 key={b.id}
-                className={`rounded-lg border p-3 ${earned ? "border-accent/30 bg-accent/5" : "border-border bg-surface/20 opacity-50"}`}
+                className={`flex items-start gap-3 rounded-xl border p-3.5 ${
+                  earned ? "border-accent/40 bg-accent-dim" : "border-border bg-surface/30 opacity-55"
+                }`}
               >
-                <div className={`text-[12.5px] font-medium ${earned ? "text-accent" : "text-muted"}`}>{b.name}</div>
-                <div className="mt-0.5 text-[11px] text-muted-2">{b.description}</div>
+                <Award size={16} className={earned ? "mt-0.5 text-accent" : "mt-0.5 text-muted-2"} />
+                <div>
+                  <div className="text-[13px] font-medium text-foreground">{b.name}</div>
+                  <div className="text-[12px] text-muted">{b.description}</div>
+                </div>
               </div>
             );
           })}

@@ -66,12 +66,10 @@ export default function RoadmapPage() {
 
   /* Build completions map: lessonId → bestScore */
   const completionMap = new globalThis.Map<string, number>();
-  if (lessonCompletions.length > 0) {
-    lessonCompletions.forEach((c) => completionMap.set(c.lessonId, c.bestScore));
-  } else {
-    // Demo: show lesson 1 as completed
-    completionMap.set("client-server-db", 82);
-  }
+  lessonCompletions.forEach((c) => {
+    completionMap.set(c.lessonId, c.bestScore);
+    completionMap.set(`training/${c.lessonId}`, c.bestScore);
+  });
 
   /* Derive node states */
   function getNodeState(nodeId: string): NodeState {
@@ -137,7 +135,7 @@ export default function RoadmapPage() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-foreground md:text-3xl">
-              System Design Roadmap
+              DevOps &amp; Cloud Roadmap
             </h1>
             <p className="text-sm text-muted">
               Your journey to mastering distributed systems — level by level.

@@ -1,12 +1,15 @@
 {
-  "name": "system-design-playground",
-  "version": "0.1.0",
-  "private": true,
+  "name": "cloudforge-devops-academy",
+  "version": "1.0.0",
+  "description": "Visual, chronological DevOps, Cloud Engineering & Platform Engineering learning platform from absolute zero.",
+  "license": "MIT",
+  "private": false,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {

@@ -9,11 +9,28 @@ export interface DerivedGraph {
   numRedis: number;
   numQueue: number;
   numWorker: number;
+  // DevOps components
+  numGitRepos: number;
+  numCiRunners: number;
+  numContainerRegistries: number;
+  numSecretVaults: number;
+  numK8sClusters: number;
+  numGitOpsOperators: number;
+  numIaCEngines: number;
+  numObservability: number;
+  numChaosMonkeys: number;
+  numReadReplicas: number;
   hasLoadBalancer: boolean;
   hasCdn: boolean;
   hasRedis: boolean;
   hasReplication: boolean;
   hasQueueWithWorker: boolean;
+  hasCiCdPipeline: boolean;
+  hasGitOps: boolean;
+  hasSecretManagement: boolean;
+  hasObservability: boolean;
+  hasChaosTesting: boolean;
+  hasK8s: boolean;
   apiConnectedToDb: boolean;
   totalCost: number;
 }
@@ -28,7 +45,17 @@ export function deriveGraph(architecture: Architecture): DerivedGraph {
   const numRedis = byType("redis").length;
   const numQueue = byType("queue").length;
   const numWorker = byType("worker").length;
-  const dbNodes = [...byType("postgres"), ...byType("mongodb")];
+  const numGitRepos = byType("git_repo").length;
+  const numCiRunners = byType("ci_runner").length;
+  const numContainerRegistries = byType("container_registry").length;
+  const numSecretVaults = byType("secret_vault").length;
+  const numK8sClusters = byType("k8s_cluster").length;
+  const numGitOpsOperators = byType("gitops_operator").length;
+  const numIaCEngines = byType("iac_engine").length;
+  const numObservability = byType("observability").length;
+  const numChaosMonkeys = byType("chaos_monkey").length;
+  const numReadReplicas = byType("read_replica").length;
+  const dbNodes = [...byType("postgres"), ...byType("mongodb"), ...byType("read_replica")];
   const numDbNodes = dbNodes.length;
 
   const outgoing = new Map<string, string[]>();
@@ -61,14 +88,27 @@ export function deriveGraph(architecture: Architecture): DerivedGraph {
     numWorker > 0 &&
     edges.some((e) => queueIds.has(e.source) && workerIds.has(e.target));
 
-  const totalCost =
-    numApiServers * COMPONENTS.api_server.baseCostPerMonth +
-    numLoadBalancers * COMPONENTS.load_balancer.baseCostPerMonth +
-    numCdn * COMPONENTS.cdn.baseCostPerMonth +
-    numRedis * COMPONENTS.redis.baseCostPerMonth +
-    numQueue * COMPONENTS.queue.baseCostPerMonth +
-    numWorker * COMPONENTS.worker.baseCostPerMonth +
-    dbNodes.reduce((sum, n) => sum + COMPONENTS[n.type].baseCostPerMonth, 0);
+  const hasCiCdPipeline =
+    numGitRepos > 0 &&
+    numCiRunners > 0 &&
+    edges.some((e) => {
+      const src = nodes.find((n) => n.id === e.source);
+      const tgt = nodes.find((n) => n.id === e.target);
+      return src?.type === "git_repo" && tgt?.type === "ci_runner";
+    });
+
+  const hasGitOps =
+    numGitOpsOperators > 0 &&
+    edges.some((e) => {
+      const src = nodes.find((n) => n.id === e.source);
+      const tgt = nodes.find((n) => n.id === e.target);
+      return src?.type === "git_repo" && tgt?.type === "gitops_operator";
+    });
+
+  const totalCost = nodes.reduce((sum, n) => {
+    const spec = COMPONENTS[n.type];
+    return sum + (spec ? spec.baseCostPerMonth : 0);
+  }, 0);
 
   return {
     numApiServers,
@@ -78,11 +118,27 @@ export function deriveGraph(architecture: Architecture): DerivedGraph {
     numRedis,
     numQueue,
     numWorker,
+    numGitRepos,
+    numCiRunners,
+    numContainerRegistries,
+    numSecretVaults,
+    numK8sClusters,
+    numGitOpsOperators,
+    numIaCEngines,
+    numObservability,
+    numChaosMonkeys,
+    numReadReplicas,
     hasLoadBalancer: numLoadBalancers > 0,
     hasCdn: numCdn > 0,
     hasRedis: numRedis > 0,
     hasReplication: numDbNodes > 1,
     hasQueueWithWorker,
+    hasCiCdPipeline,
+    hasGitOps,
+    hasSecretManagement: numSecretVaults > 0,
+    hasObservability: numObservability > 0,
+    hasChaosTesting: numChaosMonkeys > 0,
+    hasK8s: numK8sClusters > 0,
     apiConnectedToDb,
     totalCost,
   };
@@ -100,12 +156,14 @@ export function calculateMetrics(architecture: Architecture, requirements: Requi
   const trafficToApi = graph.hasCdn ? traffic * (1 - CDN_OFFLOAD_RATIO) : traffic;
 
   // 2. Effective API capacity: without a load balancer, extra servers don't help
+  // Kubernetes clusters also provide orchestrated pod scaling capacity
   const apiUnitCapacity = COMPONENTS.api_server.capacityRps;
+  const k8sCapacity = graph.numK8sClusters * 25000;
   const effectiveApiCapacity =
-    graph.numApiServers === 0
+    graph.numApiServers === 0 && graph.numK8sClusters === 0
       ? 0
-      : graph.hasLoadBalancer
-        ? graph.numApiServers * apiUnitCapacity
+      : graph.hasLoadBalancer || graph.hasK8s
+        ? graph.numApiServers * apiUnitCapacity + k8sCapacity
         : apiUnitCapacity;
 
   // 3. Traffic that survives the cache in front of the database
@@ -113,7 +171,7 @@ export function calculateMetrics(architecture: Architecture, requirements: Requi
 
   // 4. Database capacity (replicas add read capacity)
   const dbUnitCapacity = 2000;
-  const dbCapacity = graph.numDbNodes === 0 ? 0 : graph.numDbNodes * dbUnitCapacity;
+  const dbCapacity = graph.numDbNodes === 0 ? 0 : graph.numDbNodes * dbUnitCapacity + graph.numReadReplicas * 4000;
 
   const databaseLoadPct = dbCapacity === 0 ? 100 : Math.min(200, (trafficToDb / dbCapacity) * 100);
 
@@ -121,7 +179,7 @@ export function calculateMetrics(architecture: Architecture, requirements: Requi
   let latencyMs = COMPONENTS.client.baseLatencyMs;
   if (graph.hasCdn) latencyMs += COMPONENTS.cdn.baseLatencyMs;
   if (graph.hasLoadBalancer) latencyMs += COMPONENTS.load_balancer.baseLatencyMs;
-  latencyMs += graph.numApiServers > 0 ? COMPONENTS.api_server.baseLatencyMs : 40; // penalty: no API tier
+  latencyMs += graph.numApiServers > 0 || graph.hasK8s ? COMPONENTS.api_server.baseLatencyMs : 40; // penalty: no API tier
   if (graph.hasRedis) latencyMs += COMPONENTS.redis.baseLatencyMs;
   latencyMs += graph.numDbNodes > 0 ? COMPONENTS.postgres.baseLatencyMs : 60; // penalty: no DB
 
@@ -140,17 +198,45 @@ export function calculateMetrics(architecture: Architecture, requirements: Requi
   // 7. Availability: start near five nines, dock points for single points of failure
   let availabilityPct = 99.99;
   const spofCount =
-    (graph.numApiServers === 1 ? 1 : 0) +
+    (graph.numApiServers === 1 && !graph.hasK8s ? 1 : 0) +
     (graph.numDbNodes === 1 ? 1 : 0) +
     (graph.hasLoadBalancer && graph.numLoadBalancers === 1 && graph.numApiServers > 1 ? 0.5 : 0);
   availabilityPct -= spofCount * 1.4;
   if (databaseLoadPct > 100) availabilityPct -= 3;
   if (apiLoadPct > 100) availabilityPct -= 3;
+  if (graph.hasK8s) availabilityPct = Math.min(99.99, availabilityPct + 0.5);
   availabilityPct = Math.max(90, availabilityPct);
 
   // 8. Complexity
   const nodeCount = architecture.nodes.filter((n) => n.type !== "client").length;
   const complexity: SimulationMetrics["complexity"] = nodeCount <= 3 ? "Low" : nodeCount <= 6 ? "Medium" : "High";
+
+  // 9. DevOps & Platform Telemetry
+  let deploymentDurationMinutes = 60; // manual SSH baseline
+  if (graph.hasCiCdPipeline) deploymentDurationMinutes = 8;
+  if (graph.numContainerRegistries > 0 && graph.hasCiCdPipeline) deploymentDurationMinutes = 5;
+  if (graph.hasGitOps) deploymentDurationMinutes = 2;
+
+  let deploymentFailureRiskPct = 42;
+  if (graph.hasCiCdPipeline) deploymentFailureRiskPct -= 25;
+  if (graph.numContainerRegistries > 0) deploymentFailureRiskPct -= 8;
+  if (graph.hasSecretManagement) deploymentFailureRiskPct -= 5;
+  if (graph.hasGitOps) deploymentFailureRiskPct -= 3;
+  deploymentFailureRiskPct = Math.max(1, deploymentFailureRiskPct);
+
+  let blastRadiusPct = 100;
+  if (graph.hasLoadBalancer && graph.numApiServers > 1) blastRadiusPct = 40;
+  if (graph.hasK8s) blastRadiusPct = 15;
+  if (graph.hasK8s && graph.hasGitOps) blastRadiusPct = 5;
+
+  const observabilityCoveragePct = graph.hasObservability ? 96 : 18;
+
+  let chaosSurvivalScore = 30;
+  if (graph.hasK8s) chaosSurvivalScore += 30;
+  if (graph.hasReplication) chaosSurvivalScore += 20;
+  if (graph.hasLoadBalancer) chaosSurvivalScore += 10;
+  if (graph.hasObservability) chaosSurvivalScore += 10;
+  chaosSurvivalScore = Math.min(100, chaosSurvivalScore);
 
   return {
     latencyMs: Math.round(latencyMs),
@@ -159,5 +245,13 @@ export function calculateMetrics(architecture: Architecture, requirements: Requi
     databaseLoadPct: Math.round(Math.min(100, databaseLoadPct)),
     estimatedMonthlyCost: graph.totalCost,
     complexity,
+    deploymentDurationMinutes,
+    deploymentFailureRiskPct,
+    blastRadiusPct,
+    secretsSecure: graph.hasSecretManagement,
+    gitopsSynced: graph.hasGitOps,
+    iacManaged: graph.numIaCEngines > 0,
+    observabilityCoveragePct,
+    chaosSurvivalScore,
   };
 }

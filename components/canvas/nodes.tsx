@@ -10,6 +10,16 @@ import {
   Layers,
   Inbox,
   Cog,
+  GitBranch,
+  PlayCircle,
+  Package,
+  ShieldCheck,
+  Cpu,
+  RefreshCw,
+  FileCode,
+  Activity,
+  Flame,
+  DatabaseBackup,
 } from "lucide-react";
 import type { ComponentType } from "@/types/architecture";
 import { clsx } from "clsx";
@@ -24,6 +34,16 @@ export const NODE_ICON: Record<ComponentType, typeof Users> = {
   mongodb: Layers,
   queue: Inbox,
   worker: Cog,
+  git_repo: GitBranch,
+  ci_runner: PlayCircle,
+  container_registry: Package,
+  secret_vault: ShieldCheck,
+  k8s_cluster: Cpu,
+  gitops_operator: RefreshCw,
+  iac_engine: FileCode,
+  observability: Activity,
+  chaos_monkey: Flame,
+  read_replica: DatabaseBackup,
 };
 
 export const NODE_COLOR: Record<ComponentType, string> = {
@@ -36,6 +56,16 @@ export const NODE_COLOR: Record<ComponentType, string> = {
   mongodb: "#4ade80",
   queue: "#fbbf24",
   worker: "#fb923c",
+  git_repo: "#ec4899",
+  ci_runner: "#10b981",
+  container_registry: "#06b6d4",
+  secret_vault: "#f59e0b",
+  k8s_cluster: "#3b82f6",
+  gitops_operator: "#8b5cf6",
+  iac_engine: "#a855f7",
+  observability: "#14b8a6",
+  chaos_monkey: "#ef4444",
+  read_replica: "#0ea5e9",
 };
 
 export interface ArchNodeData {

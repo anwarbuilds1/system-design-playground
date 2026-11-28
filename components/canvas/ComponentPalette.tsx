@@ -6,7 +6,14 @@ import { NODE_ICON, NODE_COLOR } from "./nodes";
 import type { ComponentType } from "@/types/architecture";
 import { clsx } from "clsx";
 
-const CATEGORY_ORDER = ["Infrastructure", "Storage", "Messaging"] as const;
+const CATEGORY_ORDER = [
+  "DevOps & CI/CD",
+  "Cloud & Platform",
+  "Observability & Chaos",
+  "Infrastructure",
+  "Storage",
+  "Messaging",
+] as const;
 
 export function ComponentPalette({
   available,

@@ -99,7 +99,7 @@ export function PlayerHUD({ xp }: PlayerHUDProps) {
         <div className="text-[10px] font-semibold uppercase tracking-widest text-muted">
           Your Journey
         </div>
-        <div className="text-xl font-black text-foreground">System Design</div>
+        <div className="text-xl font-black text-foreground">SRE &amp; Cloud Ops</div>
         <div className="text-[11px] text-muted">Master distributed systems</div>
       </div>
     </div>

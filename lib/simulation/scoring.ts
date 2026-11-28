@@ -132,9 +132,27 @@ export function calculateScore(
     deductions.push({ label: "Unnecessary read replica", points: -4 });
   }
 
-  if (metrics.complexity === "High" && requirements.trafficRps < 8000) {
+  const hasDevOpsReqs =
+    requirements.maxDeploymentMinutes !== undefined ||
+    requirements.requiresSecretScanning ||
+    requirements.requiresGitOpsSync ||
+    requirements.requiresIaC ||
+    requirements.requiresObservability ||
+    requirements.chaosToleranceRequired;
+
+  if (metrics.complexity === "High" && requirements.trafficRps < 8000 && !hasDevOpsReqs) {
     simplicity -= 3;
     deductions.push({ label: "Architecture is more complex than required", points: -3 });
+  }
+
+  if (graph.hasCiCdPipeline) {
+    commendations.push("Automated CI/CD pipeline accelerates releases and catches bugs early.");
+  }
+  if (graph.hasSecretManagement) {
+    commendations.push("Secret Vault protects credentials from accidental Git leaks.");
+  }
+  if (graph.hasGitOps) {
+    commendations.push("GitOps Operator enforces zero-drift declarative deployments.");
   }
 
   if (!unnecessaryRedis && !unnecessaryQueue && !unnecessaryCdn && !unnecessaryReplica) {
@@ -146,11 +164,21 @@ export function calculateScore(
   const breakdown: ScoreBreakdown = { scalability, reliability, performance, cost, simplicity };
   const score = Math.round(scalability + reliability + performance + cost + simplicity);
 
+  const meetsDevOpsReqs =
+    (!requirements.maxDeploymentMinutes || (metrics.deploymentDurationMinutes ?? 60) <= requirements.maxDeploymentMinutes) &&
+    (!requirements.requiresSecretScanning || Boolean(metrics.secretsSecure)) &&
+    (!requirements.requiresGitOpsSync || Boolean(metrics.gitopsSynced)) &&
+    (!requirements.requiresIaC || Boolean(metrics.iacManaged)) &&
+    (!requirements.requiresObservability || (metrics.observabilityCoveragePct ?? 0) >= 80) &&
+    (!requirements.chaosToleranceRequired || (metrics.chaosSurvivalScore ?? 0) >= 70) &&
+    (!requirements.maxMonthlyBudget || metrics.estimatedMonthlyCost <= requirements.maxMonthlyBudget);
+
   const meetsRequirements =
     meetsThroughput &&
     metrics.latencyMs <= requirements.maxLatencyMs &&
     metrics.availabilityPct >= requirements.minAvailability &&
-    !bottlenecks.some((b) => b.severity === "critical");
+    !bottlenecks.some((b) => b.severity === "critical") &&
+    meetsDevOpsReqs;
 
   return { score, breakdown, deductions, commendations, meetsRequirements };
 }

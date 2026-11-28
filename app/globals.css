@@ -2,21 +2,21 @@
 @import "reactflow/dist/style.css";
 
 :root {
-  --background: #0a0b0d;
-  --surface: #0f1113;
-  --surface-2: #15171a;
-  --border: #212327;
-  --border-strong: #2c2f34;
-  --foreground: #f2f2f0;
-  --muted: #8b8d91;
-  --muted-2: #5c5f65;
+  --background: #090512;
+  --surface: #120a1f;
+  --surface-2: #1a102b;
+  --border: #2a1b42;
+  --border-strong: #3d2861;
+  --foreground: #f8fafc;
+  --muted: #a1a1b5;
+  --muted-2: #6b6b84;
   --accent: #34d399;
   --accent-strong: #10b981;
-  --accent-dim: rgba(52, 211, 153, 0.12);
+  --accent-dim: rgba(52, 211, 153, 0.14);
   --danger: #f87171;
-  --danger-dim: rgba(248, 113, 113, 0.12);
+  --danger-dim: rgba(248, 113, 113, 0.14);
   --warning: #fbbf24;
-  --warning-dim: rgba(251, 191, 36, 0.12);
+  --warning-dim: rgba(251, 191, 36, 0.14);
   --font-geist-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-geist-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }

@@ -61,11 +61,37 @@ export function validateArchitecture(architecture: Architecture): ValidationResu
     const targets = outgoing.get(node.id) ?? [];
     const hasDownstream = targets.some((id) => {
       const t = nodes.find((n) => n.id === id);
-      return t && ["postgres", "mongodb", "redis", "queue"].includes(t.type);
+      return (
+        t &&
+        [
+          "postgres",
+          "mongodb",
+          "redis",
+          "queue",
+          "read_replica",
+          "k8s_cluster",
+          "observability",
+        ].includes(t.type)
+      );
     });
     if (!hasDownstream) {
       issues.push({
         message: `${node.label} is not connected to any database or downstream service.`,
+        nodeId: node.id,
+      });
+    }
+  }
+
+  // DevOps pipeline checks
+  for (const node of nodes.filter((n) => n.type === "git_repo")) {
+    const targets = outgoing.get(node.id) ?? [];
+    const hasPipeline = targets.some((id) => {
+      const t = nodes.find((n) => n.id === id);
+      return t && ["ci_runner", "gitops_operator", "iac_engine"].includes(t.type);
+    });
+    if (!hasPipeline && nodes.length > 2) {
+      issues.push({
+        message: `${node.label} should trigger a CI Runner or GitOps Operator.`,
         nodeId: node.id,
       });
     }

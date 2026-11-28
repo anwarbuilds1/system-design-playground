@@ -7,7 +7,18 @@ export type ComponentType =
   | "postgres"
   | "mongodb"
   | "queue"
-  | "worker";
+  | "worker"
+  // DevOps & Platform Engineering components
+  | "git_repo"
+  | "ci_runner"
+  | "container_registry"
+  | "secret_vault"
+  | "k8s_cluster"
+  | "gitops_operator"
+  | "iac_engine"
+  | "observability"
+  | "chaos_monkey"
+  | "read_replica";
 
 export interface ArchNode {
   id: string;
@@ -37,6 +48,15 @@ export interface Requirements {
   readHeavy?: boolean;
   hasExpensiveWrites?: boolean;
   staticAssets?: boolean;
+  // DevOps, Cloud & Platform specific requirements
+  maxDeploymentMinutes?: number;
+  zeroDowntimeRequired?: boolean;
+  requiresSecretScanning?: boolean;
+  requiresGitOpsSync?: boolean;
+  requiresIaC?: boolean;
+  requiresObservability?: boolean;
+  chaosToleranceRequired?: boolean;
+  maxMonthlyBudget?: number;
 }
 
 export type Severity = "info" | "warning" | "critical";
@@ -73,6 +93,15 @@ export interface SimulationMetrics {
   databaseLoadPct: number;
   estimatedMonthlyCost: number;
   complexity: "Low" | "Medium" | "High";
+  // DevOps & Platform telemetry
+  deploymentDurationMinutes?: number;
+  deploymentFailureRiskPct?: number;
+  blastRadiusPct?: number;
+  secretsSecure?: boolean;
+  gitopsSynced?: boolean;
+  iacManaged?: boolean;
+  observabilityCoveragePct?: number;
+  chaosSurvivalScore?: number;
 }
 
 export interface SimulationResult {

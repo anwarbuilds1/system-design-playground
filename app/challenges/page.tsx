@@ -139,7 +139,7 @@ export default function ChallengesPage() {
       <div className="mb-10 flex flex-col items-start justify-between gap-4 md:flex-row md:items-end">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-            System Design Challenges
+            DevOps &amp; Cloud Challenges
           </h1>
           <p className="mt-2 text-sm text-zinc-400">
             Solve real-world problems and level up.
