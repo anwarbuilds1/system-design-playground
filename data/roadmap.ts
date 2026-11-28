@@ -19,7 +19,7 @@ export const ROADMAP_ZONES: RoadmapZone[] = [
   {
     id: 1,
     label: "1. Origins & Physical Internet",
-    color: "#fbbf24",
+    color: "#e4e4e7",
     nodes: [
       {
         id: "signals-history",
@@ -42,7 +42,7 @@ export const ROADMAP_ZONES: RoadmapZone[] = [
   {
     id: 2,
     label: "2. OSI, TCP/IP & Encryption",
-    color: "#38bdf8",
+    color: "#e4e4e7",
     nodes: [
       {
         id: "osi-tcpip",
@@ -65,7 +65,7 @@ export const ROADMAP_ZONES: RoadmapZone[] = [
   {
     id: 3,
     label: "3. DevOps Genesis & Linux",
-    color: "#34d399",
+    color: "#e4e4e7",
     nodes: [
       {
         id: "why-devops",
@@ -88,7 +88,7 @@ export const ROADMAP_ZONES: RoadmapZone[] = [
   {
     id: 4,
     label: "4. Git, CI/CD & Containers",
-    color: "#ec4899",
+    color: "#e4e4e7",
     nodes: [
       {
         id: "git-cicd",
@@ -111,7 +111,7 @@ export const ROADMAP_ZONES: RoadmapZone[] = [
   {
     id: 5,
     label: "5. Cloud Architecture & Scale",
-    color: "#a78bfa",
+    color: "#e4e4e7",
     nodes: [
       {
         id: "web-basics",
@@ -150,7 +150,7 @@ export const ROADMAP_ZONES: RoadmapZone[] = [
   {
     id: 6,
     label: "6. Kubernetes & Platform Eng.",
-    color: "#14b8a6",
+    color: "#e4e4e7",
     nodes: [
       {
         id: "k8s-orchestration",
@@ -178,7 +178,7 @@ export const ROADMAP_ZONES: RoadmapZone[] = [
   {
     id: 7,
     label: "Final Milestone",
-    color: "#f59e0b",
+    color: "#34d399",
     nodes: [
       {
         id: "platform-architect-boss",

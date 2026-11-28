@@ -8,14 +8,14 @@ import { Phase1BGlobalInternetLab } from "./networking/Phase1BGlobalInternetLab"
 import { Phase1COsiEncapsulator } from "./networking/Phase1COsiEncapsulator";
 import { Phase1DTransportTlsLab } from "./networking/Phase1DTransportTlsLab";
 
-export function VisualConceptStage({ type }: { type: VisualDiagramType }) {
+export function VisualConceptStage({ type, slide = 0 }: { type: VisualDiagramType; slide?: number }) {
   const [devopsMode, setDevopsMode] = useState<"old" | "devops">("old");
   const [bindMode, setBindMode] = useState<"localhost" | "all">("localhost");
 
-  if (type === "signals_physics") return <Phase1ASignalsLab />;
-  if (type === "global_internet") return <Phase1BGlobalInternetLab />;
+  if (type === "signals_physics") return <Phase1ASignalsLab slide={(slide as 0 | 1 | 2)} />;
+  if (type === "global_internet") return <Phase1BGlobalInternetLab slide={(slide as 0 | 1)} />;
   if (type === "osi_encapsulator") return <Phase1COsiEncapsulator />;
-  if (type === "transport_tls") return <Phase1DTransportTlsLab />;
+  if (type === "transport_tls") return <Phase1DTransportTlsLab slide={(slide as 0 | 1 | 2)} />;
 
   if (type === "wall_of_confusion") {
     return (

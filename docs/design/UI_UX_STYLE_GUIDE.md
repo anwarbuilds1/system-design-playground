@@ -3,34 +3,41 @@
 
 ---
 
-## 1. Core UX Principles ("Grandma & 5-Year-Old Friendly")
+## 1. Core UX Principles (ADHD-Friendly + 5–10 Year Old / 60-Year-Old Grandma Friendly)
 
-1. **One Focus at a Time**:
+1. **One Focus at a Time (ADHD Cognitive Load Rule)**:
    - Never dump walls of text, 5 stacked cards, and a quiz on one long scrolling page.
    - Use the **4-Step Guided Wizard** (`1. The Story` → `2. See & Play` → `3. Try It Yourself` → `4. Done!`) so learners always know what to read and what button to click next.
-2. **No Spoilers — Break & Learn**:
+   - Keep copy to 1–3 short sentences per card; reward every action with immediate visual feedback.
+2. **Universal Simplicity (5-Year-Old & 60-Year-Old Grandma Test)**:
+   - Every screen has **one unmistakable primary CTA** (`Start Lesson 1`, `Let's See It Visually →`, `Verify Fix`).
+   - Remove all unnecessary badges, jargon, or decorative clutter that doesn't directly help the learner.
+3. **No Spoilers — Break & Learn**:
    - Give learners the story *why*, let them experiment in the visual simulator or Linux terminal, show realistic errors when something breaks, and offer optional progressive hints.
-3. **Full-Width Space Utilization**:
-   - Primary workspace & learning pages MUST use `max-w-7xl w-full` (`px-6 lg:px-10`) so desktop screens never have wasted empty sidebars.
+4. **Full-Width Space Utilization**:
+   - Primary workspace & learning pages MUST use `max-w-7xl w-full` (`px-6 lg:px-10`) so desktop screens never have wasted empty margins.
 
 ---
 
-## 2. Design Tokens (`app/globals.css`)
+## 2. Monochrome-First Color Rule (Signal vs. Noise)
 
-All colors are defined via CSS custom properties and Tailwind v4 `@theme inline`:
+The entire interface—including primary CTA buttons (`bg-white text-black`)—MUST remain **Black, White, and Zinc Gray** (`#09090b`, `#111114`, `#ffffff`, `#a1a1aa`). Color is reserved **strictly** for live semantic feedback (never decorative buttons or hero accents):
+- **Green (`#34d399`)**: Passing/completed status or healthy state only.
+- **Red (`#ef4444`)**: Broken layer, outage, or error in Linux terminal.
+- **Amber (`#f59e0b`)**: Optional hint or warning.
 
 | Token | Value | Usage |
 |---|---|---|
-| `--background` | `#090512` | Page background |
-| `--surface` | `#120a1f` | Cards, panels, modals |
-| `--surface-2` | `#1a102b` | Hover states, nested containers |
-| `--border` | `#2a1b42` | Subtle card borders |
-| `--border-strong` | `#3d2861` | Interactive borders |
-| `--foreground` | `#f8fafc` | Primary readable text |
-| `--muted` | `#a1a1b5` | Secondary descriptions |
-| `--accent` | `#34d399` | Primary CTA & success states (Emerald) |
-| `--warning` | `#fbbf24` | Hints, warnings, XP highlights (Amber) |
-| `--danger` | `#f87171` | Outages, broken layers, errors (Coral Red) |
+| `--background` | `#09090b` | Pure dark canvas background |
+| `--surface` | `#111114` | Cards, panels, modals |
+| `--surface-2` | `#18181b` | Hover states, nested containers |
+| `--border` | `#27272a` | Subtle card borders |
+| `--border-strong` | `#3f3f46` | Interactive borders |
+| `--foreground` | `#ffffff` | Primary readable text |
+| `--muted` | `#a1a1aa` | Secondary descriptions |
+| `--accent` | `#34d399` | Primary CTA & success states only |
+| `--warning` | `#f59e0b` | Hints & warnings only |
+| `--danger` | `#ef4444` | Outages, broken layers & errors only |
 
 ---
 

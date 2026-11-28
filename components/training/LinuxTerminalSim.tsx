@@ -215,7 +215,7 @@ export function LinuxTerminalSim({
           </button>
           <button
             onClick={handleVerify}
-            className="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-bold text-black hover:bg-emerald-400"
+            className="rounded-lg bg-white px-4 py-1.5 text-xs font-bold text-black hover:bg-zinc-200"
           >
             Verify Fix
           </button>

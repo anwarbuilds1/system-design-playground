@@ -8,7 +8,7 @@ import { useProgressStore } from "@/store/progress-store";
 import { getLevelInfo } from "@/lib/gamification";
 
 const LINKS = [
-  { href: "/learn", label: "Learn (Start Here)", icon: BookOpen },
+  { href: "/learn", label: "Learn", icon: BookOpen },
   { href: "/roadmap", label: "Roadmap", icon: Compass },
   { href: "/playground", label: "Lab Sandbox", icon: Wrench },
   { href: "/challenges", label: "Scenarios", icon: Layers },
@@ -23,28 +23,28 @@ export function NavBar() {
   return (
     <header
       className={clsx(
-        "sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between border-b border-border bg-background/90 px-6 backdrop-blur-md",
+        "sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between border-b border-border bg-background/95 px-6 backdrop-blur-md",
         isCanvasRoute && "px-4",
       )}
     >
-      {/* Brand Logo */}
+      {/* Brand Logo (Pure Black & White) */}
       <div className="flex items-center gap-8">
         <Link href="/" className="group flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400 transition-transform group-hover:scale-105">
-            <Boxes size={21} strokeWidth={2} />
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-border-strong bg-surface text-white transition-transform group-hover:scale-105">
+            <Boxes size={19} strokeWidth={2} />
           </div>
           <div className="flex flex-col leading-none">
-            <span className="text-[11px] font-bold uppercase tracking-widest text-emerald-400 mono">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-muted mono">
               CloudForge
             </span>
-            <span className="text-sm font-bold tracking-tight text-foreground">
+            <span className="text-sm font-bold tracking-tight text-white">
               DevOps &amp; Cloud Academy
             </span>
           </div>
         </Link>
 
-        {/* Simple Beginner-Friendly Nav */}
-        <nav className="hidden items-center gap-2 md:flex">
+        {/* Simple Monochrome Nav */}
+        <nav className="hidden items-center gap-1.5 md:flex">
           {LINKS.map((link) => {
             const Icon = link.icon;
             const active = pathname === link.href || pathname?.startsWith(link.href + "/");
@@ -53,10 +53,10 @@ export function NavBar() {
                 key={link.href}
                 href={link.href}
                 className={clsx(
-                  "flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors",
+                  "flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors",
                   active
-                    ? "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-                    : "text-muted hover:bg-white/5 hover:text-foreground",
+                    ? "bg-white text-black"
+                    : "text-muted hover:bg-surface-2 hover:text-white",
                 )}
               >
                 <Icon size={14} />
@@ -67,15 +67,15 @@ export function NavBar() {
         </nav>
       </div>
 
-      {/* Right: Simple Progress Pill */}
+      {/* Right: Clean Monochrome Progress Pill */}
       <div className="flex items-center gap-3">
         <Link
           href="/profile"
-          className="flex items-center gap-2.5 rounded-xl border border-border bg-surface px-3.5 py-1.5 text-xs mono text-muted hover:border-emerald-500/40"
+          className="flex items-center gap-2.5 rounded-lg border border-border bg-surface px-3.5 py-1.5 text-xs mono text-muted transition-colors hover:border-white/40 hover:text-white"
         >
-          <span className="font-bold text-foreground">{xp.toLocaleString()} XP</span>
+          <span className="font-bold text-white">{xp.toLocaleString()} XP</span>
           <span className="h-3 w-[1px] bg-border" />
-          <span className="font-bold text-emerald-400">Level {level.level}</span>
+          <span className="font-semibold text-white">Lv {level.level}</span>
         </Link>
       </div>
     </header>

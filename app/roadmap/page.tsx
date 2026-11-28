@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useCallback } from "react";
+import Link from "next/link";
 import { ROADMAP_ZONES, ALL_ROADMAP_NODES, LESSON_LINKED_NODES } from "@/data/roadmap";
 import { useProgressStore } from "@/store/progress-store";
 import type { NodeState } from "@/components/roadmap/HexNode";
 import { ZoneBand } from "@/components/roadmap/ZoneBand";
-import { PlayerHUD } from "@/components/roadmap/PlayerHUD";
 import { CompletedTooltip } from "@/components/roadmap/CompletedTooltip";
-import { Map as MapIcon } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 interface TooltipState {
   rect: DOMRect;
@@ -102,6 +102,8 @@ export default function RoadmapPage() {
     nodeStates[n.id] = getNodeState(n.id);
   });
 
+  const activeNode = ALL_ROADMAP_NODES.find((n) => nodeStates[n.id] === "active" || nodeStates[n.id] === "boss-active");
+
   /* Tooltip handlers */
   const handleCompletedClick = useCallback(
     (rect: DOMRect, data: { title: string; score: number; lessonId: string }) => {
@@ -121,48 +123,37 @@ export default function RoadmapPage() {
         onClose={handleTooltipClose}
       />
 
-      <div className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 md:py-12">
-        {/* Page header */}
-        <div className="mb-6 flex items-center gap-3">
-          <div
-            className="flex h-10 w-10 items-center justify-center rounded-xl border"
-            style={{
-              background: "rgba(52,211,153,0.1)",
-              borderColor: "rgba(52,211,153,0.25)",
-            }}
-          >
-            <MapIcon size={20} style={{ color: "#34d399" }} />
-          </div>
+      <div className="mx-auto w-full max-w-7xl flex-1 px-6 py-10 lg:px-10">
+        {/* Clean Minimalist Header + One Primary CTA */}
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 border-b border-border pb-6">
           <div>
-            <h1 className="text-2xl font-bold text-foreground md:text-3xl">
-              DevOps &amp; Cloud Roadmap
+            <h1 className="text-3xl font-black tracking-tight text-white">
+              Your Step-by-Step Roadmap
             </h1>
-            <p className="text-sm text-muted">
-              Your journey to mastering distributed systems — level by level.
+            <p className="mt-1.5 text-sm text-muted">
+              From zero to hireable DevOps &amp; Cloud Engineer — one step at a time.
             </p>
           </div>
+
+          {activeNode?.lessonId && (
+            <Link
+              href={`/learn/${activeNode.lessonId}`}
+              className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-black uppercase tracking-wider text-black transition-colors hover:bg-zinc-200"
+            >
+              Continue Step {activeNode.index}: {activeNode.title} <ArrowRight size={16} />
+            </Link>
+          )}
         </div>
 
-        {/* Player HUD */}
-        <PlayerHUD xp={displayXp} />
-
-        {/* Legend */}
-        <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-muted">
-          <div className="flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#34d399]" />
-            Completed
+        {/* Simple Legend (Monochrome + Green for Active/Done) */}
+        <div className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted">
+          <div className="flex items-center gap-2">
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-400" />
+            Ready / Completed
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full border-2 border-[#34d399]" />
-            Active — click to start
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-border" />
-            Locked
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#5c5f65]" />
-            Coming Soon
+          <div className="flex items-center gap-2">
+            <span className="inline-block h-2.5 w-2.5 rounded-full bg-border-strong" />
+            Locked (finish previous step first)
           </div>
         </div>
 

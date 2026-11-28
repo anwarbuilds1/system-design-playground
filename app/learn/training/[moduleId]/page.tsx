@@ -3,15 +3,25 @@
 import { useState } from "react";
 import { useParams, useRouter, notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, HelpCircle, Play, ShieldAlert, Sparkles } from "lucide-react";
-import { TRAINING_MODULES } from "@/data/training/phases";
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, HelpCircle } from "lucide-react";
+import { TRAINING_MODULES, type VisualDiagramType } from "@/data/training/phases";
 import { VisualConceptStage } from "@/components/training/VisualConceptStage";
 import { LinuxTerminalSim } from "@/components/training/LinuxTerminalSim";
 import { useProgressStore } from "@/store/progress-store";
 
-type StepIndex = 0 | 1 | 2 | 3;
+type Slide =
+  | { kind: "story" }
+  | { kind: "visual"; subSlide: number }
+  | { kind: "practice" }
+  | { kind: "done" };
 
-const STEP_LABELS = ["1. The Story", "2. See & Play", "3. Try It Yourself", "4. Done!"];
+function getVisualSlideCount(type: VisualDiagramType): number {
+  if (type === "signals_physics") return 3;
+  if (type === "global_internet") return 2;
+  if (type === "transport_tls") return 3;
+  if (type === "linux_process") return 0; // Linux module jumps straight from Story -> Linux Terminal
+  return 1;
+}
 
 export default function TrainingModulePage() {
   const params = useParams<{ moduleId: string }>();
@@ -23,9 +33,21 @@ export default function TrainingModulePage() {
   const nextMod = modIdx + 1 < TRAINING_MODULES.length ? TRAINING_MODULES[modIdx + 1] : null;
   const completeLesson = useProgressStore((s) => s.completeLesson);
 
-  const [step, setStep] = useState<StepIndex>(0);
+  // Build one single flat linear sequence of slides (zero nested tabs!)
+  const slides: Slide[] = [{ kind: "story" }];
+  const visualCount = getVisualSlideCount(mod.visualType);
+  for (let i = 0; i < visualCount; i++) {
+    slides.push({ kind: "visual", subSlide: i });
+  }
+  slides.push({ kind: "practice" });
+  slides.push({ kind: "done" });
+
+  const [slideIdx, setSlideIdx] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
+
+  const currentSlide = slides[slideIdx];
+  const totalSlides = slides.length;
 
   const handleSuccess = () => {
     if (!completed) {
@@ -37,218 +59,173 @@ export default function TrainingModulePage() {
   const chosenOption = mod.quizChallenge?.options.find((o) => o.id === selectedOption);
 
   return (
-    <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-between gap-6 px-6 py-6 lg:px-10">
-      {/* Top Bar: Back + Simple Progress Steps */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
-        <div className="flex items-center gap-3">
+    <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-between gap-8 px-6 py-8 lg:px-10">
+      {/* Top Bar: Exit to All Lessons + Simple Linear Progress Indicator */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
+        <div className="flex items-center gap-4">
           <Link
             href="/learn"
-            className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-surface px-4 py-2 text-sm font-bold text-white hover:border-amber-400/60"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-semibold text-muted hover:text-white"
           >
-            <ArrowLeft size={16} /> All Lessons
+            <ArrowLeft size={14} /> All Lessons
           </Link>
           <div>
-            <div className="text-xs font-bold uppercase tracking-wider text-amber-400 mono">{mod.phaseTitle}</div>
-            <h1 className="text-xl font-black text-white sm:text-2xl">{mod.title}</h1>
+            <div className="text-[11px] font-bold uppercase tracking-wider text-muted mono">{mod.phaseTitle}</div>
+            <h1 className="text-lg font-black text-white sm:text-xl">{mod.title}</h1>
           </div>
         </div>
 
-        {/* Simple 4-Step Progress Bar */}
-        <div className="flex flex-wrap items-center gap-2">
-          {STEP_LABELS.map((label, idx) => {
-            const isCurrent = step === idx;
-            const isPast = step > idx;
-            return (
-              <button
-                key={label}
-                onClick={() => setStep(idx as StepIndex)}
-                className={`rounded-xl px-3.5 py-2 text-xs font-extrabold transition-all mono ${
-                  isCurrent
-                    ? "border-2 border-amber-400 bg-amber-400/20 text-amber-300 shadow-[0_0_15px_rgba(251,191,36,0.2)]"
-                    : isPast
-                      ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                      : "border border-white/10 bg-surface text-slate-400 hover:text-white"
+        {/* Simple Linear Step Counter + Progress Dots (no nested tabs!) */}
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-bold text-muted mono">
+            Step {slideIdx + 1} of {totalSlides}
+          </span>
+          <div className="flex items-center gap-1.5">
+            {slides.map((_, i) => (
+              <span
+                key={i}
+                className={`h-2 rounded-full transition-all ${
+                  i === slideIdx ? "w-6 bg-white" : i < slideIdx ? "w-2 bg-emerald-400" : "w-2 bg-border-strong"
                 }`}
-              >
-                {label}
-              </button>
-            );
-          })}
+              />
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* STEP 0: STORY & WHY (Big, simple, zero clutter) */}
-      {step === 0 && (
-        <div className="grid flex-1 grid-cols-1 items-stretch gap-6 lg:grid-cols-12">
-          <div className="flex flex-col justify-between rounded-2xl border border-amber-400/30 bg-gradient-to-br from-[#191026] to-[#110a1c] p-8 lg:col-span-7">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-amber-400/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-amber-300 mono">
-                <ShieldAlert size={14} /> First, The Story
+      {/* SLIDE CONTENT: Strictly ONE thing on screen */}
+      <div className="flex flex-1 flex-col justify-center">
+        {currentSlide.kind === "story" && (
+          <div className="rounded-2xl border border-border-strong bg-surface p-8 sm:p-10">
+            <div className="text-xs font-bold uppercase tracking-wider text-muted mono">The Story</div>
+            <p className="mt-4 text-xl font-medium leading-relaxed text-white sm:text-2xl">
+              &ldquo;{mod.storyHook}&rdquo;
+            </p>
+            <div className="mt-6 border-t border-border pt-6">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted mono">
+                <BookOpen size={14} /> Why This Matters
               </div>
-              <p className="mt-5 text-xl font-medium leading-relaxed text-white sm:text-2xl">
-                &ldquo;{mod.storyHook}&rdquo;
-              </p>
-            </div>
-
-            <div className="mt-8 rounded-2xl border border-white/10 bg-black/40 p-5">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-cyan-400 mono">
-                <BookOpen size={15} /> Why Does This Matter?
-              </div>
-              <p className="mt-2 text-base leading-relaxed text-slate-200">{mod.whyItExists}</p>
+              <p className="mt-2 text-base leading-relaxed text-muted">{mod.whyItExists}</p>
             </div>
           </div>
+        )}
 
-          <div className="flex flex-col justify-between rounded-2xl border border-emerald-500/30 bg-surface p-8 lg:col-span-5">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-emerald-300 mono">
-                <Sparkles size={14} /> What You Will Learn
-              </div>
-              <p className="mt-4 text-base leading-relaxed text-slate-300">{mod.roleConnection}</p>
+        {currentSlide.kind === "visual" && (
+          <VisualConceptStage type={mod.visualType} slide={currentSlide.subSlide} />
+        )}
 
-              <div className="mt-6 space-y-3">
-                {mod.keyTakeaways.map((t) => (
-                  <div key={t} className="flex items-start gap-2.5 rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-white">
-                    <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-400" />
-                    <span>{t}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+        {currentSlide.kind === "practice" && (
+          <div>
+            {mod.linuxMission && <LinuxTerminalSim mission={mod.linuxMission} onSuccess={handleSuccess} />}
 
-            <button
-              onClick={() => setStep(1)}
-              className="mt-8 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-400 to-pink-500 py-4 text-base font-black uppercase tracking-wider text-black shadow-lg transition-transform hover:scale-[1.02]"
-            >
-              <Play size={18} /> Let&apos;s See It Visually <ArrowRight size={18} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* STEP 1: INTERACTIVE VISUAL LAB (Full Width!) */}
-      {step === 1 && (
-        <div className="flex-1 space-y-6">
-          <VisualConceptStage type={mod.visualType} />
-          <div className="flex items-center justify-between pt-2">
-            <button
-              onClick={() => setStep(0)}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-surface px-5 py-3 text-sm font-bold text-white hover:bg-surface-2"
-            >
-              <ArrowLeft size={16} /> Back to Story
-            </button>
-            <button
-              onClick={() => setStep(2)}
-              className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-pink-500 px-7 py-3.5 text-sm font-black uppercase tracking-wider text-black shadow-lg hover:scale-[1.02] transition-transform"
-            >
-              Next: Try It Yourself <ArrowRight size={16} />
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* STEP 2: HANDS-ON SIMULATOR OR CHALLENGE (Full Width!) */}
-      {step === 2 && (
-        <div className="flex-1 space-y-6">
-          {mod.linuxMission && (
-            <LinuxTerminalSim
-              mission={mod.linuxMission}
-              onSuccess={() => {
-                handleSuccess();
-              }}
-            />
-          )}
-
-          {mod.quizChallenge && (
-            <div className="rounded-2xl border border-pink-500/30 bg-surface p-7">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-pink-400 mono">
-                <HelpCircle size={15} /> Test Your Understanding (Pick One)
-              </div>
-              <p className="mt-2 text-base text-slate-300">{mod.quizChallenge.scenario}</p>
-              <h2 className="mt-3 text-xl font-bold text-white">{mod.quizChallenge.question}</h2>
-
-              <div className="mt-5 grid grid-cols-1 gap-3">
-                {mod.quizChallenge.options.map((opt) => {
-                  const isSelected = selectedOption === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      onClick={() => {
-                        setSelectedOption(opt.id);
-                        if (opt.isCorrect) handleSuccess();
-                      }}
-                      className={`w-full rounded-2xl border p-4 text-left text-base font-medium transition-all ${
-                        isSelected
-                          ? opt.isCorrect
-                            ? "border-emerald-400 bg-emerald-950/35 text-emerald-200"
-                            : "border-red-400 bg-red-950/35 text-red-200"
-                          : "border-white/15 bg-black/30 text-white hover:border-amber-400/60"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {chosenOption && (
-                <div
-                  className={`mt-5 rounded-xl border p-4 text-sm font-semibold ${
-                    chosenOption.isCorrect
-                      ? "border-emerald-500/50 bg-emerald-950/30 text-emerald-300"
-                      : "border-red-500/50 bg-red-950/30 text-red-300"
-                  }`}
-                >
-                  {chosenOption.outcome}
+            {mod.quizChallenge && (
+              <div className="rounded-2xl border border-border-strong bg-surface p-8">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted mono">
+                  <HelpCircle size={14} /> Try It Yourself (Pick One)
                 </div>
-              )}
-            </div>
-          )}
+                <p className="mt-3 text-base text-muted">{mod.quizChallenge.scenario}</p>
+                <h2 className="mt-2 text-xl font-bold text-white">{mod.quizChallenge.question}</h2>
 
-          <div className="flex items-center justify-between pt-2">
-            <button
-              onClick={() => setStep(1)}
-              className="inline-flex items-center gap-2 rounded-xl border border-white/15 bg-surface px-5 py-3 text-sm font-bold text-white hover:bg-surface-2"
-            >
-              <ArrowLeft size={16} /> Back to Visual
-            </button>
-            <button
-              onClick={() => setStep(3)}
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-7 py-3.5 text-sm font-black uppercase tracking-wider text-black shadow-lg hover:bg-emerald-400"
-            >
-              Finish Lesson <ArrowRight size={16} />
-            </button>
-          </div>
-        </div>
-      )}
+                <div className="mt-5 grid grid-cols-1 gap-3">
+                  {mod.quizChallenge.options.map((opt) => {
+                    const isSelected = selectedOption === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        onClick={() => {
+                          setSelectedOption(opt.id);
+                          if (opt.isCorrect) handleSuccess();
+                        }}
+                        className={`w-full rounded-xl border p-4 text-left text-base font-medium transition-all ${
+                          isSelected
+                            ? opt.isCorrect
+                              ? "border-emerald-500 bg-emerald-500/15 text-emerald-200"
+                              : "border-red-500 bg-red-500/15 text-red-200"
+                            : "border-border bg-background text-white hover:border-white/50"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
 
-      {/* STEP 3: CELEBRATION & NEXT LESSON */}
-      {step === 3 && (
-        <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col items-center justify-center rounded-2xl border-2 border-emerald-400/50 bg-surface p-10 text-center shadow-2xl">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
-            <CheckCircle2 size={36} />
-          </div>
-          <h2 className="mt-4 text-3xl font-black text-white">Lesson Complete!</h2>
-          <p className="mt-2 text-base text-slate-300">
-            You finished <span className="font-bold text-emerald-400">{mod.title}</span> and earned{" "}
-            <span className="font-bold text-amber-400">+{mod.xpReward} XP</span>.
-          </p>
-
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <Link
-              href="/learn"
-              className="rounded-xl border border-white/15 bg-surface-2 px-5 py-3 text-sm font-bold text-white hover:bg-black/40"
-            >
-              Back to All Lessons
-            </Link>
-            {nextMod && (
-              <button
-                onClick={() => router.push(`/learn/training/${nextMod.id}`)}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-pink-500 px-7 py-3.5 text-sm font-black uppercase tracking-wider text-black shadow-lg hover:scale-[1.02] transition-transform"
-              >
-                Next: {nextMod.title} <ArrowRight size={16} />
-              </button>
+                {chosenOption && (
+                  <div
+                    className={`mt-5 rounded-xl border p-4 text-sm font-semibold ${
+                      chosenOption.isCorrect
+                        ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
+                        : "border-red-500/50 bg-red-500/15 text-red-300"
+                    }`}
+                  >
+                    {chosenOption.outcome}
+                  </div>
+                )}
+              </div>
             )}
           </div>
+        )}
+
+        {currentSlide.kind === "done" && (
+          <div className="mx-auto flex w-full max-w-2xl flex-col items-center rounded-2xl border border-emerald-500/40 bg-surface p-10 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-400">
+              <CheckCircle2 size={36} />
+            </div>
+            <h2 className="mt-4 text-3xl font-black text-white">Lesson Complete!</h2>
+            <p className="mt-2 text-base text-muted">
+              You finished <span className="font-bold text-white">{mod.title}</span> and earned{" "}
+              <span className="font-bold text-emerald-400">+{mod.xpReward} XP</span>.
+            </p>
+
+            <div className="mt-6 w-full space-y-2 text-left">
+              {mod.keyTakeaways.map((t) => (
+                <div key={t} className="flex items-start gap-2.5 rounded-xl border border-border bg-background p-3 text-xs text-muted">
+                  <CheckCircle2 size={15} className="mt-0.5 shrink-0 text-emerald-400" />
+                  <span>{t}</span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+              <Link
+                href="/learn"
+                className="rounded-xl border border-border-strong bg-background px-5 py-3 text-sm font-bold text-white hover:border-white/50"
+              >
+                All Lessons
+              </Link>
+              {nextMod && (
+                <button
+                  onClick={() => router.push(`/learn/training/${nextMod.id}`)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-7 py-3.5 text-sm font-black uppercase tracking-wider text-black hover:bg-zinc-200"
+                >
+                  Next: {nextMod.title} <ArrowRight size={16} />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Bottom Linear Navigation (hidden on final Done screen) */}
+      {currentSlide.kind !== "done" && (
+        <div className="flex items-center justify-between border-t border-border pt-4">
+          {slideIdx > 0 ? (
+            <button
+              onClick={() => setSlideIdx((s) => s - 1)}
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-5 py-3 text-sm font-bold text-white hover:border-white/40"
+            >
+              <ArrowLeft size={16} /> Previous
+            </button>
+          ) : (
+            <div />
+          )}
+
+          <button
+            onClick={() => setSlideIdx((s) => Math.min(totalSlides - 1, s + 1))}
+            className="inline-flex items-center gap-2 rounded-xl bg-white px-8 py-3.5 text-sm font-black uppercase tracking-wider text-black transition-colors hover:bg-zinc-200"
+          >
+            {slideIdx === totalSlides - 2 ? "Finish Lesson" : "Next"} <ArrowRight size={16} />
+          </button>
         </div>
       )}
     </div>

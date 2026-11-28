@@ -3,7 +3,7 @@
 
 **Version:** 1.0.0  
 **License:** MIT (Open Source)  
-**Target Audience:** Complete non-tech beginners → Junior Engineers → Cloud & Platform Engineers
+**North Star Goal:** Take a complete beginner who knows nothing today and make them a **hireable DevOps & Cloud Engineer in 2027** (and eventually a Platform Engineer), designed specifically for **ADHD learners** and **universal simplicity (5–10 year old / 60-year-old grandma friendly)**.
 
 ---
 
